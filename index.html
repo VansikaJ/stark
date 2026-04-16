@@ -1,0 +1,1135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STARK — See Each Other. Anywhere.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --ink: #090909;
+    --paper: #f5f2ec;
+    --electric: #00e5ff;
+    --ember: #ff4d00;
+    --muted: #888880;
+    --glass: rgba(255,255,255,0.04);
+    --border: rgba(255,255,255,0.08);
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--ink);
+    color: var(--paper);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* CUSTOM CURSOR */
+  #cursor {
+    position: fixed;
+    width: 10px; height: 10px;
+    background: var(--electric);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%, -50%);
+    transition: width 0.2s, height 0.2s, background 0.2s;
+    mix-blend-mode: difference;
+  }
+  #cursor-ring {
+    position: fixed;
+    width: 40px; height: 40px;
+    border: 1px solid rgba(0,229,255,0.4);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9998;
+    transform: translate(-50%, -50%);
+    transition: all 0.15s ease;
+  }
+  body:has(a:hover) #cursor, body:has(button:hover) #cursor {
+    width: 20px; height: 20px;
+    background: var(--ember);
+  }
+
+  /* NOISE OVERLAY */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9990;
+    opacity: 0.4;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    padding: 1.8rem 4rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    backdrop-filter: blur(12px);
+    background: linear-gradient(to bottom, rgba(9,9,9,0.8), transparent);
+  }
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.8rem;
+    letter-spacing: 0.2em;
+    color: var(--paper);
+    text-decoration: none;
+  }
+  .logo span { color: var(--electric); }
+  nav a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 0.85rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    transition: color 0.3s;
+  }
+  nav a:hover { color: var(--electric); }
+
+  /* HERO */
+  #hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 8rem 4rem 4rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero-grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+    background-size: 80px 80px;
+    animation: gridShift 20s linear infinite;
+  }
+  @keyframes gridShift {
+    from { transform: translate(0,0); }
+    to { transform: translate(80px, 80px); }
+  }
+
+  .hero-glow {
+    position: absolute;
+    width: 700px; height: 700px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(0,229,255,0.07) 0%, transparent 70%);
+    top: -200px; right: -200px;
+    animation: pulse 6s ease-in-out infinite;
+  }
+  .hero-glow-2 {
+    position: absolute;
+    width: 500px; height: 500px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,77,0,0.05) 0%, transparent 70%);
+    bottom: -100px; left: 10%;
+    animation: pulse 8s ease-in-out infinite reverse;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 0.7; }
+    50% { transform: scale(1.1); opacity: 1; }
+  }
+
+  .eyebrow {
+    font-size: 0.75rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--electric);
+    margin-bottom: 1.5rem;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.2s forwards;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  .eyebrow::before {
+    content: '';
+    display: inline-block;
+    width: 2rem;
+    height: 1px;
+    background: var(--electric);
+  }
+
+  .hero-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(5rem, 14vw, 14rem);
+    line-height: 0.88;
+    letter-spacing: -0.01em;
+    position: relative;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.4s forwards;
+  }
+  .hero-title .line-2 {
+    display: block;
+    -webkit-text-stroke: 1px rgba(245,242,236,0.3);
+    color: transparent;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.6s forwards;
+  }
+  .hero-title .accent { color: var(--electric); }
+
+  .hero-sub {
+    max-width: 480px;
+    margin-top: 2.5rem;
+    font-size: 1.1rem;
+    line-height: 1.7;
+    color: rgba(245,242,236,0.6);
+    opacity: 0;
+    animation: fadeUp 0.8s 0.8s forwards;
+    font-family: 'Instrument Serif', serif;
+    font-style: italic;
+  }
+
+  .hero-cta {
+    margin-top: 3rem;
+    display: flex;
+    gap: 1.2rem;
+    flex-wrap: wrap;
+    opacity: 0;
+    animation: fadeUp 0.8s 1s forwards;
+  }
+  .btn-primary {
+    background: var(--electric);
+    color: var(--ink);
+    padding: 1rem 2.4rem;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    border: none;
+    cursor: none;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.3s;
+    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+  }
+  .btn-primary::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--ember);
+    transform: translateX(-101%);
+    transition: transform 0.4s cubic-bezier(0.7,0,0.3,1);
+  }
+  .btn-primary:hover::after { transform: translateX(0); }
+  .btn-primary:hover { transform: translateY(-2px); }
+  .btn-primary span { position: relative; z-index: 1; }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--paper);
+    padding: 1rem 2.4rem;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 400;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    border: 1px solid rgba(245,242,236,0.2);
+    cursor: none;
+    transition: all 0.3s;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .btn-ghost:hover { border-color: var(--electric); color: var(--electric); }
+
+  .scroll-indicator {
+    position: absolute;
+    bottom: 2.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    opacity: 0;
+    animation: fadeIn 1s 1.5s forwards;
+  }
+  .scroll-line {
+    width: 1px;
+    height: 60px;
+    background: linear-gradient(to bottom, var(--electric), transparent);
+    animation: scrollPulse 2s ease-in-out infinite;
+  }
+  @keyframes scrollPulse {
+    0%, 100% { transform: scaleY(1); opacity: 1; }
+    50% { transform: scaleY(0.6); opacity: 0.4; }
+  }
+  .scroll-label {
+    font-size: 0.65rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--muted);
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+  }
+
+  /* STAT STRIP */
+  .stat-strip {
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    padding: 2rem 4rem;
+    display: flex;
+    justify-content: space-around;
+    gap: 2rem;
+    background: var(--glass);
+    backdrop-filter: blur(20px);
+    position: relative;
+    overflow: hidden;
+  }
+  .stat-strip::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(0,229,255,0.03), transparent);
+    animation: shimmer 3s ease-in-out infinite;
+  }
+  @keyframes shimmer {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+  }
+  .stat {
+    text-align: center;
+    position: relative;
+    z-index: 1;
+  }
+  .stat-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 3rem;
+    color: var(--electric);
+    display: block;
+    line-height: 1;
+  }
+  .stat-label {
+    font-size: 0.75rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 0.3rem;
+  }
+  .stat-divider {
+    width: 1px;
+    background: var(--border);
+    align-self: stretch;
+  }
+
+  /* ABOUT SECTION */
+  #about {
+    padding: 10rem 4rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8rem;
+    align-items: center;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  .section-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    color: var(--electric);
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  .section-label::before {
+    content: '';
+    width: 1.5rem;
+    height: 1px;
+    background: var(--electric);
+  }
+
+  .about-title {
+    font-family: 'Instrument Serif', serif;
+    font-size: clamp(2.5rem, 4vw, 4rem);
+    line-height: 1.15;
+    font-weight: 400;
+  }
+  .about-title em {
+    font-style: italic;
+    color: rgba(245,242,236,0.5);
+  }
+
+  .about-body {
+    font-size: 1rem;
+    line-height: 1.85;
+    color: rgba(245,242,236,0.6);
+    margin-top: 2rem;
+  }
+
+  .feature-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+  }
+  .feature-card {
+    background: var(--ink);
+    padding: 2rem;
+    transition: background 0.4s;
+    position: relative;
+    overflow: hidden;
+  }
+  .feature-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--electric), var(--ember));
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.5s cubic-bezier(0.7,0,0.3,1);
+  }
+  .feature-card:hover { background: rgba(0,229,255,0.03); }
+  .feature-card:hover::before { transform: scaleX(1); }
+  .feature-icon {
+    font-size: 1.8rem;
+    margin-bottom: 1rem;
+    display: block;
+  }
+  .feature-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.3rem;
+    letter-spacing: 0.05em;
+    margin-bottom: 0.5rem;
+  }
+  .feature-desc {
+    font-size: 0.85rem;
+    line-height: 1.6;
+    color: var(--muted);
+  }
+
+  /* VIDEO MOCK SECTION */
+  #demo {
+    padding: 6rem 4rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  #demo::before {
+    content: 'STARK';
+    position: absolute;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 40vw;
+    color: rgba(255,255,255,0.015);
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+
+  .demo-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(3rem, 6vw, 6rem);
+    letter-spacing: 0.02em;
+    margin-bottom: 1rem;
+  }
+  .demo-title span { color: var(--electric); }
+
+  .demo-sub {
+    font-family: 'Instrument Serif', serif;
+    font-style: italic;
+    color: var(--muted);
+    font-size: 1.1rem;
+    margin-bottom: 5rem;
+  }
+
+  /* CALL MOCKUP */
+  .call-stage {
+    max-width: 900px;
+    margin: 0 auto;
+    position: relative;
+  }
+
+  .call-window {
+    background: #111;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    position: relative;
+    aspect-ratio: 16/9;
+    box-shadow: 0 60px 120px rgba(0,0,0,0.8), 0 0 0 1px rgba(0,229,255,0.1);
+  }
+
+  .call-bg {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 30% 40%, rgba(0,229,255,0.06) 0%, transparent 60%),
+                radial-gradient(ellipse at 70% 60%, rgba(255,77,0,0.04) 0%, transparent 60%),
+                #0d0d0d;
+  }
+
+  .participant-grid {
+    position: absolute;
+    inset: 1.5rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 0.8rem;
+  }
+
+  .participant {
+    border-radius: 3px;
+    position: relative;
+    overflow: hidden;
+    background: #151515;
+    border: 1px solid rgba(255,255,255,0.06);
+    animation: participantAppear 0.5s ease both;
+  }
+  .participant:nth-child(1) { animation-delay: 0.1s; }
+  .participant:nth-child(2) { animation-delay: 0.2s; grid-column: span 1; }
+  .participant:nth-child(3) { animation-delay: 0.3s; }
+  .participant:nth-child(4) { animation-delay: 0.4s; grid-column: span 2; }
+  .participant:nth-child(5) { animation-delay: 0.5s; }
+
+  @keyframes participantAppear {
+    from { opacity: 0; scale: 0.96; }
+    to { opacity: 1; scale: 1; }
+  }
+
+  .participant.speaking {
+    border-color: var(--electric);
+    box-shadow: 0 0 0 2px rgba(0,229,255,0.3);
+    animation: speakingPulse 2s ease-in-out infinite;
+  }
+  @keyframes speakingPulse {
+    0%, 100% { box-shadow: 0 0 0 2px rgba(0,229,255,0.3); }
+    50% { box-shadow: 0 0 0 4px rgba(0,229,255,0.15); }
+  }
+
+  .participant-avatar {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2.5rem;
+    letter-spacing: 0.05em;
+  }
+  .av-1 { background: linear-gradient(135deg, #1a2a3a, #0d1d2d); color: #4da6cc; }
+  .av-2 { background: linear-gradient(135deg, #2a1a1a, #1d0d0d); color: #cc6644; }
+  .av-3 { background: linear-gradient(135deg, #1a2a1a, #0d1d0d); color: #44cc88; }
+  .av-4 { background: linear-gradient(135deg, #2a2a1a, #1d1d0d); color: #ccbb44; }
+  .av-5 { background: linear-gradient(135deg, #2a1a2a, #1d0d1d); color: #aa44cc; }
+
+  .participant-name {
+    position: absolute;
+    bottom: 0.5rem;
+    left: 0.5rem;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    background: rgba(0,0,0,0.7);
+    padding: 0.15rem 0.5rem;
+    border-radius: 2px;
+    color: rgba(255,255,255,0.8);
+  }
+
+  .mic-indicator {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    width: 18px; height: 18px;
+    background: rgba(0,0,0,0.7);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+  }
+
+  /* CALL CONTROLS BAR */
+  .call-controls {
+    position: absolute;
+    bottom: 1.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 0.8rem;
+    background: rgba(0,0,0,0.8);
+    backdrop-filter: blur(20px);
+    padding: 0.7rem 1.2rem;
+    border-radius: 100px;
+    border: 1px solid rgba(255,255,255,0.08);
+    z-index: 10;
+  }
+  .ctrl-btn {
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    border: none;
+    cursor: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    transition: all 0.2s;
+    background: rgba(255,255,255,0.08);
+    color: white;
+  }
+  .ctrl-btn:hover { transform: scale(1.15); background: rgba(255,255,255,0.15); }
+  .ctrl-btn.end { background: #cc2200; }
+  .ctrl-btn.end:hover { background: #ff2a00; }
+  .ctrl-btn.active { background: rgba(0,229,255,0.2); color: var(--electric); }
+
+  /* Connection badge */
+  .connection-badge {
+    position: absolute;
+    top: 1.2rem;
+    right: 1.2rem;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    background: rgba(0,0,0,0.7);
+    padding: 0.3rem 0.8rem;
+    border-radius: 100px;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    color: rgba(255,255,255,0.6);
+    z-index: 10;
+  }
+  .live-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: #00ff88;
+    animation: blink 1.5s ease-in-out infinite;
+  }
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  /* MARQUEE */
+  .marquee-wrapper {
+    overflow: hidden;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    padding: 1.2rem 0;
+    margin: 8rem 0;
+    background: rgba(0,229,255,0.02);
+  }
+  .marquee-track {
+    display: flex;
+    gap: 4rem;
+    animation: marqueeScroll 20s linear infinite;
+    white-space: nowrap;
+    width: max-content;
+  }
+  @keyframes marqueeScroll {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+  .marquee-item {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 4rem;
+  }
+  .marquee-dot {
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: var(--electric);
+    display: inline-block;
+  }
+
+  /* TESTIMONIAL / QUOTE */
+  #quote {
+    padding: 8rem 4rem;
+    max-width: 900px;
+    margin: 0 auto;
+    text-align: center;
+    position: relative;
+  }
+  #quote::before {
+    content: '"';
+    font-family: 'Instrument Serif', serif;
+    font-size: 20rem;
+    color: rgba(0,229,255,0.04);
+    position: absolute;
+    top: -4rem;
+    left: 50%;
+    transform: translateX(-50%);
+    line-height: 1;
+    pointer-events: none;
+  }
+  .quote-text {
+    font-family: 'Instrument Serif', serif;
+    font-size: clamp(1.5rem, 3vw, 2.5rem);
+    font-style: italic;
+    line-height: 1.4;
+    color: rgba(245,242,236,0.85);
+    position: relative;
+  }
+  .quote-attr {
+    margin-top: 2rem;
+    font-size: 0.75rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--electric);
+  }
+
+  /* CTA SECTION */
+  #cta {
+    padding: 10rem 4rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  #cta::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 60% 60% at 50% 50%, rgba(0,229,255,0.06) 0%, transparent 100%);
+  }
+  .cta-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    color: var(--electric);
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    position: relative;
+  }
+  .cta-label::before, .cta-label::after {
+    content: '';
+    width: 3rem;
+    height: 1px;
+    background: var(--electric);
+    opacity: 0.5;
+  }
+  .cta-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(3.5rem, 8vw, 9rem);
+    letter-spacing: 0.01em;
+    line-height: 0.9;
+    position: relative;
+  }
+  .cta-title span {
+    display: block;
+    -webkit-text-stroke: 1px rgba(245,242,236,0.25);
+    color: transparent;
+  }
+  .cta-body {
+    font-size: 1rem;
+    color: var(--muted);
+    max-width: 500px;
+    margin: 2rem auto 3rem;
+    line-height: 1.7;
+    position: relative;
+  }
+  .cta-btns {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    flex-wrap: wrap;
+    position: relative;
+  }
+
+  /* FOOTER */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 3rem 4rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+  .footer-logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.4rem;
+    letter-spacing: 0.2em;
+    color: var(--paper);
+    text-decoration: none;
+  }
+  .footer-logo span { color: var(--electric); }
+  .footer-note {
+    font-size: 0.75rem;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+  }
+  .footer-links {
+    display: flex;
+    gap: 2rem;
+  }
+  .footer-links a {
+    font-size: 0.75rem;
+    color: var(--muted);
+    text-decoration: none;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    transition: color 0.3s;
+  }
+  .footer-links a:hover { color: var(--electric); }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  /* REVEAL ON SCROLL */
+  .reveal {
+    opacity: 0;
+    transform: translateY(40px);
+    transition: opacity 0.8s cubic-bezier(0.2,0.8,0.2,1), transform 0.8s cubic-bezier(0.2,0.8,0.2,1);
+  }
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* AUDIO WAVE ANIMATION */
+  .wave-bar {
+    display: inline-block;
+    width: 3px;
+    background: var(--electric);
+    border-radius: 2px;
+    margin: 0 1px;
+    animation: wave 1.2s ease-in-out infinite;
+    vertical-align: middle;
+  }
+  @keyframes wave {
+    0%, 100% { height: 4px; }
+    50% { height: 16px; }
+  }
+
+  /* Mobile */
+  @media (max-width: 768px) {
+    nav { padding: 1.5rem 2rem; }
+    #hero { padding: 8rem 2rem 4rem; }
+    #about { grid-template-columns: 1fr; gap: 4rem; padding: 6rem 2rem; }
+    #demo { padding: 4rem 2rem; }
+    #quote { padding: 5rem 2rem; }
+    #cta { padding: 6rem 2rem; }
+    footer { padding: 2rem; flex-direction: column; text-align: center; }
+    .stat-strip { padding: 2rem; flex-wrap: wrap; }
+    .participant-grid { grid-template-columns: 1fr 1fr; }
+    .feature-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="logo">ST<span>A</span>RK</a>
+  <div style="display:flex;gap:2.5rem;">
+    <a href="#about">About</a>
+    <a href="#demo">Demo</a>
+    <a href="#cta">Get Access</a>
+    <li><a href="https://github.com/VansikaJ/STARK-Video-Calling-App" class="nav-cta">GitHub ↗</a></li>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-grid"></div>
+  <div class="hero-glow"></div>
+  <div class="hero-glow-2"></div>
+
+  <div class="eyebrow">Real-time Communication</div>
+  <h1 class="hero-title">
+    SEE EACH<br>
+    <span class="line-2">OTHER.<span class="accent"> NOW.</span></span>
+  </h1>
+  <p class="hero-sub">
+    Distance shouldn't make you a stranger. STARK brings people together with clarity and immediacy that feels almost physical.
+  </p>
+  <div class="hero-cta">
+    <button class="btn-primary" onclick="document.getElementById('demo').scrollIntoView({behavior:'smooth'})">
+      <span>Watch it work</span>
+    </button>
+    <a href="#cta" class="btn-ghost">
+      Get early access
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M1 6h10M7 2l4 4-4 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a>
+  </div>
+
+  <div class="scroll-indicator">
+    <div class="scroll-line"></div>
+    <span class="scroll-label">Scroll</span>
+  </div>
+</section>
+
+<!-- STATS -->
+<div class="stat-strip reveal">
+  <div class="stat">
+    <span class="stat-num" data-count="10">0</span>
+    <div class="stat-label">Concurrent Users</div>
+  </div>
+  <div class="stat-divider"></div>
+  <div class="stat">
+    <span class="stat-num" data-count="95">0</span>
+    <div class="stat-label">% Satisfaction Rate</div>
+  </div>
+  <div class="stat-divider"></div>
+  <div class="stat">
+    <span class="stat-num" data-suffix="ms" data-count="120">0</span>
+    <div class="stat-label">Average Latency</div>
+  </div>
+  <div class="stat-divider"></div>
+  <div class="stat">
+    <span class="stat-num" data-suffix="k" data-count="4">0</span>
+    <div class="stat-label">Resolution Ready</div>
+  </div>
+</div>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="reveal">
+    <div class="section-label">What is STARK</div>
+    <h2 class="about-title">
+      Built for humans.<br>
+      <em>Not just users.</em>
+    </h2>
+    <p class="about-body">
+      Video calls have always felt like a compromise — choppy, cold, impersonal. STARK was built with a different belief: that technology should disappear, and connection should remain.
+    </p>
+    <p class="about-body" style="margin-top:1rem;">
+      Through thoughtful engineering and real-time infrastructure, STARK makes remote communication feel as immediate and warm as being in the same room.
+    </p>
+  </div>
+  <div class="feature-grid reveal">
+    <div class="feature-card">
+      <span class="feature-icon">⚡</span>
+      <div class="feature-name">Instant Connection</div>
+      <p class="feature-desc">Rooms are created in moments. Share a code, join a call — no accounts needed to get started.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">🎙</span>
+      <div class="feature-name">Full Control</div>
+      <p class="feature-desc">Toggle camera and mic with a single click. Your comfort, your rules, every time.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">👥</span>
+      <div class="feature-name">Many at Once</div>
+      <p class="feature-desc">STARK doesn't break a sweat with a crowd. Built to handle groups without the usual chaos.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">🛡</span>
+      <div class="feature-name">Peer-to-Peer</div>
+      <p class="feature-desc">Your conversation travels the shortest path possible. Faster, leaner, and harder to intercept.</p>
+    </div>
+  </div>
+</section>
+
+<!-- DEMO -->
+<section id="demo">
+  <div class="section-label reveal" style="justify-content:center;">Live Preview</div>
+  <h2 class="demo-title reveal">A CALL IN <span>PROGRESS</span></h2>
+  <p class="demo-sub reveal">
+    This is what presence looks like.<br>
+    <span class="wave-bar" style="animation-delay:0s"></span>
+    <span class="wave-bar" style="animation-delay:0.1s"></span>
+    <span class="wave-bar" style="animation-delay:0.2s"></span>
+    <span class="wave-bar" style="animation-delay:0.3s"></span>
+    <span class="wave-bar" style="animation-delay:0.4s"></span>
+    <span class="wave-bar" style="animation-delay:0.5s"></span>
+    <span class="wave-bar" style="animation-delay:0.6s"></span>
+  </p>
+
+  <div class="call-stage reveal">
+    <div class="call-window">
+      <div class="call-bg"></div>
+
+      <div class="connection-badge">
+        <div class="live-dot"></div>
+        LIVE · HD
+      </div>
+
+      <div class="participant-grid">
+        <div class="participant speaking">
+          <div class="participant-avatar av-1">AS</div>
+          <div class="participant-name">Aryan S.</div>
+          <div class="mic-indicator">🎙</div>
+        </div>
+        <div class="participant">
+          <div class="participant-avatar av-2">PK</div>
+          <div class="participant-name">Priya K.</div>
+          <div class="mic-indicator" style="opacity:0.4">🔇</div>
+        </div>
+        <div class="participant">
+          <div class="participant-avatar av-3">RJ</div>
+          <div class="participant-name">Raj J.</div>
+          <div class="mic-indicator">🎙</div>
+        </div>
+        <div class="participant">
+          <div class="participant-avatar av-4">MV</div>
+          <div class="participant-name">Maya V.</div>
+          <div class="mic-indicator">🎙</div>
+        </div>
+        <div class="participant">
+          <div class="participant-avatar av-5">DS</div>
+          <div class="participant-name">Dev S.</div>
+          <div class="mic-indicator" style="opacity:0.4">🔇</div>
+        </div>
+      </div>
+
+      <div class="call-controls">
+        <button class="ctrl-btn active" title="Mic on">🎙</button>
+        <button class="ctrl-btn active" title="Camera on">📷</button>
+        <button class="ctrl-btn" title="Share screen">🖥</button>
+        <button class="ctrl-btn" title="Chat">💬</button>
+        <button class="ctrl-btn end" title="End call">✕</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MARQUEE -->
+<div class="marquee-wrapper">
+  <div class="marquee-track">
+    <div class="marquee-item">REAL-TIME <span class="marquee-dot"></span> PEER TO PEER <span class="marquee-dot"></span> LOW LATENCY <span class="marquee-dot"></span> HIGH FIDELITY <span class="marquee-dot"></span> CRYSTAL CLEAR AUDIO <span class="marquee-dot"></span> SEAMLESS ROOMS <span class="marquee-dot"></span> WEBRTC POWERED <span class="marquee-dot"></span></div>
+    <div class="marquee-item">REAL-TIME <span class="marquee-dot"></span> PEER TO PEER <span class="marquee-dot"></span> LOW LATENCY <span class="marquee-dot"></span> HIGH FIDELITY <span class="marquee-dot"></span> CRYSTAL CLEAR AUDIO <span class="marquee-dot"></span> SEAMLESS ROOMS <span class="marquee-dot"></span> WEBRTC POWERED <span class="marquee-dot"></span></div>
+  </div>
+</div>
+
+<!-- QUOTE -->
+<section id="quote" class="reveal">
+  <p class="quote-text">
+    "Distance is not an obstacle. It's just a problem that hasn't been solved well enough — yet."
+  </p>
+  <div class="quote-attr">— The idea behind STARK</div>
+</section>
+
+<!-- CTA -->
+<section id="cta">
+  <div class="cta-label reveal">Get In Early</div>
+  <h2 class="cta-title reveal">
+    READY TO<br>
+    <span>CONNECT?</span>
+  </h2>
+  <p class="cta-body reveal">
+    STARK is a one stop solution for all meetings. To learn more contact me or visit my git page.
+  </p>
+  <div class="cta-btns reveal">
+    <button class="btn-primary">
+      <span>Join the waitlist</span>
+    </button>
+    <a href="#about" class="btn-ghost">Learn more</a>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <a href="#" class="footer-logo">ST<span>A</span>RK</a>
+  <div class="footer-note">© 2025 STARK. Built with WebRTC &amp; Agora SDK.</div>
+</footer>
+
+<script>
+  // CUSTOM CURSOR
+  const cursor = document.getElementById('cursor');
+  const ring = document.getElementById('cursor-ring');
+  let mouseX = 0, mouseY = 0, ringX = 0, ringY = 0;
+
+  document.addEventListener('mousemove', e => {
+    mouseX = e.clientX; mouseY = e.clientY;
+    cursor.style.left = mouseX + 'px';
+    cursor.style.top = mouseY + 'px';
+  });
+
+  (function animateRing() {
+    ringX += (mouseX - ringX) * 0.12;
+    ringY += (mouseY - ringY) * 0.12;
+    ring.style.left = ringX + 'px';
+    ring.style.top = ringY + 'px';
+    requestAnimationFrame(animateRing);
+  })();
+
+  // SCROLL REVEAL
+  const reveals = document.querySelectorAll('.reveal');
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach((e, i) => {
+      if (e.isIntersecting) {
+        setTimeout(() => e.target.classList.add('visible'), 100);
+      }
+    });
+  }, { threshold: 0.1, rootMargin: '0px 0px -60px 0px' });
+  reveals.forEach(el => observer.observe(el));
+
+  // COUNTER ANIMATION
+  function animateCounter(el) {
+    const target = parseInt(el.dataset.count);
+    const suffix = el.dataset.suffix || '';
+    const prefix = el.dataset.prefix || '';
+    const duration = 1800;
+    const startTime = performance.now();
+
+    (function tick(now) {
+      const elapsed = now - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      const ease = 1 - Math.pow(1 - progress, 4);
+      const value = Math.round(ease * target);
+      el.textContent = prefix + value + suffix;
+      if (progress < 1) requestAnimationFrame(tick);
+    })(performance.now());
+  }
+
+  const statObserver = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        document.querySelectorAll('[data-count]').forEach(animateCounter);
+        statObserver.disconnect();
+      }
+    });
+  }, { threshold: 0.5 });
+  const strip = document.querySelector('.stat-strip');
+  if (strip) statObserver.observe(strip);
+
+  // SPEAKING ROTATION (demo)
+  const participants = document.querySelectorAll('.participant');
+  let currentSpeaker = 0;
+  setInterval(() => {
+    participants[currentSpeaker].classList.remove('speaking');
+    currentSpeaker = (currentSpeaker + Math.floor(Math.random() * 3) + 1) % participants.length;
+    participants[currentSpeaker].classList.add('speaking');
+  }, 3000);
+
+  // CTRL BUTTONS toggle (demo interaction)
+  document.querySelectorAll('.ctrl-btn:not(.end)').forEach(btn => {
+    btn.addEventListener('click', () => btn.classList.toggle('active'));
+  });
+
+  // PARALLAX HERO
+  window.addEventListener('scroll', () => {
+    const y = window.scrollY;
+    document.querySelector('.hero-grid').style.transform = `translate(${y*0.02}px, ${y*0.1 + y*0.02}px)`;
+    document.querySelector('.hero-glow').style.transform = `translateY(${y*0.15}px)`;
+  });
+</script>
+</body>
+</html>
